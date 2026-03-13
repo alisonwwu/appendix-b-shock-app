@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Appendix B – Normal Shock Properties</title>
+  <style>
+    :root{--bg:#0b1020;--card:#111a33;--muted:#a9b4d0;--text:#eef2ff;--accent:#7aa2ff;--good:#2bd576;--bad:#ff5a6a;--line:#22305c;}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:linear-gradient(180deg,#070b16,#0b1020);color:var(--text);}
+    header{padding:20px 16px 8px;max-width:1100px;margin:0 auto;}
+    h1{margin:0 0 6px;font-size:20px;font-weight:700;letter-spacing:.2px}
+    p{margin:0;color:var(--muted);line-height:1.35}
+
+    main{max-width:1100px;margin:0 auto;padding:12px 16px 28px;display:grid;gap:12px}
+    .grid{display:grid;grid-template-columns:1fr;gap:12px}
+    @media(min-width:950px){.grid{grid-template-columns:380px 1fr;}}
+
+    .card{background:rgba(17,26,51,.88);border:1px solid rgba(122,162,255,.18);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.25);overflow:hidden}
+    .card h2{margin:0;padding:14px 14px 10px;font-size:14px;letter-spacing:.25px;text-transform:uppercase;color:rgba(238,242,255,.88);border-bottom:1px solid rgba(122,162,255,.14)}
+    .card .content{padding:14px}
+
+    label{display:block;font-size:12px;color:var(--muted);margin:12px 0 6px}
+    input,select,button,textarea{font:inherit}
+    input,select{width:100%;padding:10px 10px;border-radius:12px;border:1px solid rgba(122,162,255,.22);background:#0d1530;color:var(--text);outline:none}
+    input:focus,select:focus{border-color:rgba(122,162,255,.55);box-shadow:0 0 0 4px rgba(122,162,255,.12)}
+
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+    button{padding:10px 12px;border-radius:12px;border:1px solid rgba(122,162,255,.28);background:linear-gradient(180deg,rgba(122,162,255,.25),rgba(122,162,255,.12));color:var(--text);cursor:pointer}
+    button:hover{border-color:rgba(122,162,255,.55)}
+    button.secondary{background:rgba(13,21,48,.6)}
+
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{padding:10px 8px;border-bottom:1px solid rgba(122,162,255,.14);text-align:right;white-space:nowrap}
+    th{color:rgba(238,242,255,.9);font-weight:650;background:rgba(13,21,48,.55)}
+    td:first-child,th:first-child{text-align:right}
+    .note{font-size:12px;color:var(--muted);margin-top:10px}
+
+    .badge{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;border:1px solid rgba(122,162,255,.22);background:rgba(13,21,48,.45);color:rgba(238,242,255,.92);font-size:12px}
+    .dot{width:8px;height:8px;border-radius:50%}
+    .dot.good{background:var(--good)}
+    .dot.bad{background:var(--bad)}
+
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
+    .sr-only{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
+
+    /* Canvas (LMS) friendly: ensure readable on white embed backgrounds too */
+    @media (prefers-color-scheme: light){
+      body{background:#f7f9ff;color:#0b1020}
+      :root{--text:#0b1020;--muted:#44506a;--card:#ffffff;--line:#e7ecff}
+      .card{background:#fff;border-color:#d9e3ff;box-shadow:0 8px 24px rgba(20,30,60,.10)}
+      input,select{background:#fff;color:#0b1020;border-color:#cbd8ff}
+      th{background:#f1f5ff}
+      button{color:#0b1020}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Appendix B – Normal Shock Properties (Calculator + Table)</h1>
+    <p>Enter upstream Mach number <span class="mono">M₁</span> (and optional <span class="mono">γ</span>) to compute <span class="mono">p₂/p₁</span>, <span class="mono">ρ₂/ρ₁</span>, <span class="mono">T₂/T₁</span>, <span class="mono">p₀₂/p₀₁</span>, <span class="mono">p₀₂/p₁</span>, and <span class="mono">M₂</span>.
+      Includes a built-in check against the first lines visible in your Appendix B screenshot.</p>
+  </header>
+
+  <main>
+    <div class="grid">
+      <section class="card" aria-labelledby="inputs-title">
+        <h2 id="inputs-title">Inputs</h2>
+        <div class="content">
+          <label for="gamma">Specific heat ratio (γ)</label>
+          <select id="gamma" aria-describedby="gammaHelp">
+            <option value="1.4" selected>1.4 (air)</option>
+            <option value="1.33">1.33</option>
+            <option value="1.3">1.3</option>
+            <option value="1.2">1.2</option>
+            <option value="custom">Custom…</option>
+          </select>
+          <div id="gammaCustomWrap" style="display:none">
+            <label for="gammaCustom">Custom γ</label>
+            <input id="gammaCustom" type="number" step="0.001" value="1.4" inputmode="decimal" />
+          </div>
+          <p class="note" id="gammaHelp">Appendix B table shown is for γ = 1.4 (standard air).</p>
+
+          <label for="M1">Upstream Mach number M₁</label>
+          <input id="M1" type="number" step="0.0001" min="1" value="1.00" inputmode="decimal" />
+
+          <div class="actions">
+            <button id="calcBtn" type="button">Compute single row</button>
+            <button id="makeTableBtn" class="secondary" type="button">Generate table (range)</button>
+            <button id="verifyBtn" class="secondary" type="button">Verify vs Appendix B (snippet)</button>
+          </div>
+
+          <hr style="border:none;border-top:1px solid rgba(122,162,255,.16);margin:14px 0" />
+
+          <h3 style="margin:0 0 8px;font-size:13px;color:rgba(238,242,255,.92)">Table range</h3>
+          <div class="row">
+            <div>
+              <label for="Mstart">M start</label>
+              <input id="Mstart" type="number" step="0.0001" min="1" value="1.00" inputmode="decimal" />
+            </div>
+            <div>
+              <label for="Mend">M end</label>
+              <input id="Mend" type="number" step="0.0001" min="1" value="1.30" inputmode="decimal" />
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="Mstep">M step</label>
+              <input id="Mstep" type="number" step="0.0001" min="0.0001" value="0.02" inputmode="decimal" />
+            </div>
+            <div>
+              <label for="digits">Display digits</label>
+              <input id="digits" type="number" step="1" min="3" max="10" value="4" inputmode="numeric" />
+            </div>
+          </div>
+
+          <p class="note">Canvas tip: host this file anywhere (GitHub Pages, Netlify, school web space) and embed the link in a Canvas page/module. Or paste into an HTML page inside Canvas if your course allows scripts.</p>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="outputs-title">
+        <h2 id="outputs-title">Outputs</h2>
+        <div class="content">
+          <div id="status" class="badge" role="status" aria-live="polite">
+            <span class="dot good" id="statusDot"></span>
+            <span id="statusText">Ready.</span>
+          </div>
+
+          <div style="overflow:auto;margin-top:12px">
+            <table aria-label="Normal shock output table" id="outTable">
+              <thead>
+                <tr>
+                  <th>M₁</th>
+                  <th>p₂/p₁</th>
+                  <th>ρ₂/ρ₁</th>
+                  <th>T₂/T₁</th>
+                  <th>p₀₂/p₀₁</th>
+                  <th>p₀₂/p₁</th>
+                  <th>M₂</th>
+                </tr>
+              </thead>
+              <tbody id="outBody">
+                <!-- rows inserted here -->
+              </tbody>
+            </table>
+          </div>
+
+          <div id="verifyArea" style="margin-top:14px"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+<script>
+  // ---------- Normal shock relations (perfect gas) ----------
+  // Inputs: M1 >= 1, gamma > 1
+  // Outputs match common gas dynamics Appendix-B style tables.
+
+  function isFiniteNumber(x){return Number.isFinite(x) && !Number.isNaN(x)}
+
+  function p0_over_p(M, g){
+    // Isentropic stagnation-to-static pressure ratio
+    // p0/p = (1 + (g-1)/2 * M^2)^(g/(g-1))
+    const term = 1 + (g - 1) / 2 * M * M;
+    return Math.pow(term, g / (g - 1));
+  }
+
+  function normalShock(M1, g){
+    if(!(M1 >= 1)) throw new Error('M₁ must be ≥ 1 for a normal shock table.');
+    if(!(g > 1)) throw new Error('γ must be > 1.');
+
+    const M1sq = M1 * M1;
+
+    // Static property ratios
+    const p2_p1 = 1 + (2 * g / (g + 1)) * (M1sq - 1);
+    const rho2_rho1 = ((g + 1) * M1sq) / ((g - 1) * M1sq + 2);
+    const T2_T1 = p2_p1 / rho2_rho1;
+
+    // Downstream Mach number
+    const M2sq = (1 + (g - 1) / 2 * M1sq) / (g * M1sq - (g - 1) / 2);
+    const M2 = Math.sqrt(M2sq);
+
+    // Stagnation ratios
+    const p01_p1 = p0_over_p(M1, g);
+    const p02_p2 = p0_over_p(M2, g);
+
+    const p02_p01 = (p02_p2 * p2_p1) / p01_p1;
+    const p02_p1 = p02_p2 * p2_p1;
+
+    return { M1, p2_p1, rho2_rho1, T2_T1, p02_p01, p02_p1, M2 };
+  }
+
+  // ---------- UI helpers ----------
+  const el = (id)=>document.getElementById(id);
+  const outBody = el('outBody');
+  const statusText = el('statusText');
+  const statusDot = el('statusDot');
+  const verifyArea = el('verifyArea');
+
+  function setStatus(msg, ok=true){
+    statusText.textContent = msg;
+    statusDot.className = 'dot ' + (ok ? 'good' : 'bad');
+  }
+
+  function getGamma(){
+    const sel = el('gamma').value;
+    if(sel === 'custom'){
+      const g = Number(el('gammaCustom').value);
+      return g;
+    }
+    return Number(sel);
+  }
+
+  function fmt(x, digits){
+    // Match "Appendix table" style: fixed decimals by default.
+    // For very large/small values, fall back to exponential.
+    const ax = Math.abs(x);
+    if(ax !== 0 && (ax >= 1e6 || ax < 1e-3)) return x.toExponential(digits);
+    return x.toFixed(digits);
+  }
+
+  function clearOutputs(){
+    outBody.innerHTML = '';
+    verifyArea.innerHTML = '';
+  }
+
+  function addRow(r, digits){
+    const tr = document.createElement('tr');
+    const cells = [
+      fmt(r.M1, digits),
+      fmt(r.p2_p1, digits),
+      fmt(r.rho2_rho1, digits),
+      fmt(r.T2_T1, digits),
+      fmt(r.p02_p01, digits),
+      fmt(r.p02_p1, digits),
+      fmt(r.M2, digits)
+    ];
+    for(const c of cells){
+      const td = document.createElement('td');
+      td.textContent = c;
+      tr.appendChild(td);
+    }
+    outBody.appendChild(tr);
+  }
+
+  // ---------- Actions ----------
+  function computeSingle(){
+    clearOutputs();
+    const g = getGamma();
+    const M1 = Number(el('M1').value);
+    const digits = Math.max(3, Math.min(10, Number(el('digits').value)));
+
+    try{
+      const r = normalShock(M1, g);
+      addRow(r, digits);
+      setStatus('Computed 1 row.', true);
+    }catch(err){
+      setStatus(err.message || String(err), false);
+    }
+  }
+
+  function generateTable(){
+    clearOutputs();
+    const g = getGamma();
+    const Mstart = Number(el('Mstart').value);
+    const Mend = Number(el('Mend').value);
+    const Mstep = Number(el('Mstep').value);
+    const digits = Math.max(3, Math.min(10, Number(el('digits').value)));
+
+    try{
+      if(!(Mstep > 0)) throw new Error('M step must be > 0.');
+      if(!(Mend >= Mstart)) throw new Error('M end must be ≥ M start.');
+
+      // Robust stepping to avoid floating drift: compute N steps then reconstruct.
+      const N = Math.floor((Mend - Mstart) / Mstep + 0.5) + 1;
+      const maxN = 5000;
+      if(N > maxN) throw new Error(`Too many rows (${N}). Increase step or reduce range.`);
+
+      for(let i=0;i<N;i++){
+        const M1 = Mstart + i * Mstep;
+        if(M1 > Mend + 1e-12) break;
+        const r = normalShock(M1, g);
+        addRow(r, digits);
+      }
+
+      setStatus('Generated table.', true);
+    }catch(err){
+      setStatus(err.message || String(err), false);
+    }
+  }
+
+  // ---------- Verification vs your screenshot snippet ----------
+  // Values transcribed from the screenshot you provided (γ=1.4).
+  // We compare within a small tolerance (rounding differences).
+  const appendixSnippet = [
+    {M1:1.00, p2_p1:1.0000, rho2_rho1:1.0000, T2_T1:1.0000, p02_p01:1.0000, p02_p1:1.8930, M2:1.0000},
+    {M1:1.02, p2_p1:1.0470, rho2_rho1:1.0330, T2_T1:1.0130, p02_p01:1.0000, p02_p1:1.9380, M2:0.9805},
+    {M1:1.04, p2_p1:1.0950, rho2_rho1:1.0670, T2_T1:1.0260, p02_p01:0.9999, p02_p1:1.9840, M2:0.9620},
+    {M1:1.06, p2_p1:1.1440, rho2_rho1:1.1010, T2_T1:1.0390, p02_p01:0.9998, p02_p1:2.0320, M2:0.9444},
+    {M1:1.08, p2_p1:1.1940, rho2_rho1:1.1350, T2_T1:1.0520, p02_p01:0.9994, p02_p1:2.0820, M2:0.9277},
+    {M1:1.10, p2_p1:1.2450, rho2_rho1:1.1690, T2_T1:1.0650, p02_p01:0.9989, p02_p1:2.1330, M2:0.9118},
+    {M1:1.12, p2_p1:1.2970, rho2_rho1:1.2030, T2_T1:1.0780, p02_p01:0.9982, p02_p1:2.1850, M2:0.8966},
+    {M1:1.14, p2_p1:1.3500, rho2_rho1:1.2380, T2_T1:1.0900, p02_p01:0.9973, p02_p1:2.2390, M2:0.8820},
+    {M1:1.16, p2_p1:1.4030, rho2_rho1:1.2720, T2_T1:1.1030, p02_p01:0.9961, p02_p1:2.2940, M2:0.8682},
+    {M1:1.18, p2_p1:1.4580, rho2_rho1:1.3070, T2_T1:1.1150, p02_p01:0.9946, p02_p1:2.3500, M2:0.8549},
+    {M1:1.20, p2_p1:1.5130, rho2_rho1:1.3420, T2_T1:1.1280, p02_p01:0.9928, p02_p1:2.4080, M2:0.8422},
+    {M1:1.22, p2_p1:1.5700, rho2_rho1:1.3760, T2_T1:1.1410, p02_p01:0.9907, p02_p1:2.4660, M2:0.8300},
+    {M1:1.24, p2_p1:1.6270, rho2_rho1:1.4110, T2_T1:1.1530, p02_p01:0.9884, p02_p1:2.5260, M2:0.8183},
+    {M1:1.26, p2_p1:1.6860, rho2_rho1:1.4460, T2_T1:1.1660, p02_p01:0.9857, p02_p1:2.5880, M2:0.8071},
+    {M1:1.28, p2_p1:1.7450, rho2_rho1:1.4810, T2_T1:1.1780, p02_p01:0.9827, p02_p1:2.6500, M2:0.7963},
+    {M1:1.30, p2_p1:1.8050, rho2_rho1:1.5160, T2_T1:1.1910, p02_p01:0.9794, p02_p1:2.7140, M2:0.7860}
+  ];
+
+  function verify(){
+    clearOutputs();
+
+    // Force gamma to 1.4 for the verification, because your screenshot table is γ=1.4.
+    const g = 1.4;
+    const digits = 4;
+
+    // show computed rows
+    for(const ref of appendixSnippet){
+      addRow(normalShock(ref.M1, g), digits);
+    }
+
+    // Compare
+    const tol = 6e-4; // about half of last displayed digit (4 decimals) with some cushion
+    const fields = ['p2_p1','rho2_rho1','T2_T1','p02_p01','p02_p1','M2'];
+
+    let worst = {err:0, where:''};
+    let allOk = true;
+
+    const rows = appendixSnippet.map(ref => {
+      const calc = normalShock(ref.M1, g);
+      let rowOk = true;
+      let maxFieldErr = 0;
+      let maxField = '';
+      for(const f of fields){
+        const e = Math.abs(calc[f] - ref[f]);
+        if(e > maxFieldErr){maxFieldErr = e; maxField = f;}
+        if(e > tol) rowOk = false;
+      }
+      if(!rowOk) allOk = false;
+      if(maxFieldErr > worst.err) worst = {err:maxFieldErr, where:`M₁=${ref.M1.toFixed(2)} (${maxField})`};
+      return {M1:ref.M1, ok:rowOk, maxErr:maxFieldErr, maxField};
+    });
+
+    const wrap = document.createElement('div');
+    wrap.style.marginTop = '14px';
+    wrap.innerHTML = `
+      <h3 style="margin:0 0 8px;font-size:13px;color:rgba(238,242,255,.92)">Verification vs Appendix B (from your screenshot)</h3>
+      <p class="note" style="margin:0 0 10px">Computed with γ=1.4 and compared against the first visible lines you shared. Tolerance: <span class="mono">${tol}</span>.</p>
+    `;
+
+    const list = document.createElement('div');
+    list.style.display = 'grid';
+    list.style.gridTemplateColumns = '1fr';
+    list.style.gap = '8px';
+
+    for(const r of rows){
+      const b = document.createElement('div');
+      b.className = 'badge';
+      b.innerHTML = `<span class="dot ${r.ok ? 'good':'bad'}"></span>
+                     <span class="mono">M₁=${r.M1.toFixed(2)}</span>
+                     <span style="color:var(--muted)">max |Δ| =</span>
+                     <span class="mono">${r.maxErr.toExponential(2)}</span>
+                     <span style="color:var(--muted)">(${r.maxField})</span>`;
+      list.appendChild(b);
+    }
+
+    wrap.appendChild(list);
+    verifyArea.appendChild(wrap);
+
+    if(allOk){
+      setStatus('Verification PASSED: matches Appendix B snippet within tolerance.', true);
+    }else{
+      setStatus(`Verification FAILED: worst error ${worst.err.toExponential(2)} at ${worst.where}.`, false);
+    }
+  }
+
+  // ---------- wire up ----------
+  el('gamma').addEventListener('change', () => {
+    const isCustom = el('gamma').value === 'custom';
+    el('gammaCustomWrap').style.display = isCustom ? 'block' : 'none';
+  });
+
+  el('calcBtn').addEventListener('click', computeSingle);
+  el('makeTableBtn').addEventListener('click', generateTable);
+  el('verifyBtn').addEventListener('click', verify);
+
+  // initial row
+  computeSingle();
+</script>
+</body>
+</html>
